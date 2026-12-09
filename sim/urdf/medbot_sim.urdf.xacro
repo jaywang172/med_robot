@@ -87,7 +87,7 @@
   <!-- === 主車身 + 四格藥箱外觀 === -->
   <link name="base_link">
     <inertial>
-      <origin xyz="-0.02 0 ${chassis_height/2}" rpy="0 0 0"/>
+      <origin xyz="0.01 0 0.065" rpy="0 0 0"/>
       <mass value="${chassis_mass}"/>
       <xacro:box_inertia m="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="${chassis_height}"/>
     </inertial>
@@ -287,7 +287,7 @@
   <!-- Gazebo Harmonic (gz-sim8) 物理摩擦、感測器與差速驅動外掛 -->
   <!-- ========================================================= -->
 
-  <!-- 左右輪高摩擦、前萬向球近零摩擦 -->
+  <!-- 左右輪一般橡膠輪胎摩擦、前萬向球近零摩擦（還原實體 520 底盤） -->
   <gazebo reference="left_wheel_link">
     <collision>
       <surface>
@@ -327,7 +327,7 @@
     </collision>
   </gazebo>
 
-  <!-- YDLIDAR-X2L 模擬感測器（360°, 6Hz, 0.12~8.0m） -->
+  <!-- YDLIDAR-X2L 實體規格模擬（360°, 6Hz, 0.12~8.0m, 4000Hz 採樣 ≈ 660 點/圈） -->
   <gazebo reference="laser_frame">
     <sensor name="ydlidar_x2l" type="gpu_lidar">
       <always_on>true</always_on>
@@ -338,7 +338,7 @@
       <lidar>
         <scan>
           <horizontal>
-            <samples>360</samples>
+            <samples>500</samples>
             <resolution>1.0</resolution>
             <min_angle>-3.14159265</min_angle>
             <max_angle>3.14159265</max_angle>
@@ -380,21 +380,21 @@
     </sensor>
   </gazebo>
 
-  <!-- 差速驅動控制 + 里程計 + 關節狀態發布 -->
+  <!-- 實體 520 減速馬達差速底盤上限（65mm 輪胎 @ ~10V 實測約 0.60 m/s） -->
   <gazebo>
     <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
       <left_joint>left_wheel_joint</left_joint>
       <right_joint>right_wheel_joint</right_joint>
       <wheel_separation>${wheel_sep}</wheel_separation>
       <wheel_radius>${wheel_radius}</wheel_radius>
-      <max_linear_acceleration>0.8</max_linear_acceleration>
-      <min_linear_acceleration>-0.8</min_linear_acceleration>
-      <max_angular_acceleration>1.5</max_angular_acceleration>
-      <min_angular_acceleration>-1.5</min_angular_acceleration>
-      <max_linear_velocity>0.40</max_linear_velocity>
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+      <min_linear_acceleration>-1.4</min_linear_acceleration>
+      <max_angular_acceleration>2.2</max_angular_acceleration>
+      <min_angular_acceleration>-2.2</min_angular_acceleration>
+      <max_linear_velocity>0.62</max_linear_velocity>
       <min_linear_velocity>-0.25</min_linear_velocity>
-      <max_angular_velocity>1.2</max_angular_velocity>
-      <min_angular_velocity>-1.2</min_angular_velocity>
+      <max_angular_velocity>1.6</max_angular_velocity>
+      <min_angular_velocity>-1.6</min_angular_velocity>
       <topic>/cmd_vel</topic>
       <odom_topic>/odom</odom_topic>
       <tf_topic>/tf</tf_topic>

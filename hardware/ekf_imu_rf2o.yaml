@@ -1,0 +1,42 @@
+# 純軟體感測器融合設定（robot_localization EKF）
+# 用途：不升級任何硬體，將 6Hz YDLIDAR-X2L 產生的 rf2o 雷射里程計（vx, vy）
+#       與 Arduino + MPU6050 輸出的 50Hz IMU 角速度（vyaw）即時融合，
+#       消除無編碼器 520 馬達在轉彎與加速時的定位漂移，讓實機也能安心提速！
+#
+# Jetson 啟動方式：
+#   sudo apt install ros-${ROS_DISTRO}-robot-localization
+#   ros2 run robot_localization ekf_node --ros-args --params-file hardware/ekf_imu_rf2o.yaml
+
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0
+    sensor_timeout: 0.25
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+
+    # 輸入 1：rf2o_laser_odometry（由 6Hz YDLIDAR-X2L 掃描匹配產生，取線速度 vx/vy 與位置）
+    odom0: /odom_rf2o
+    odom0_config: [
+      true,  true,  false,   # x, y, z
+      false, false, false,   # roll, pitch, yaw（轉向改信任 50Hz IMU 陀螺儀）
+      true,  true,  false,   # vx, vy, vz
+      false, false, false,   # vroll, vpitch, vyaw
+      false, false, false    # ax, ay, az
+    ]
+    odom0_differential: false
+    odom0_relative: false
+
+    # 輸入 2：MPU6050 IMU（50Hz 陀螺儀角速度 vyaw，填補 6Hz 光達掃描空窗期）
+    imu0: /imu
+    imu0_config: [
+      false, false, false,   # x, y, z
+      false, false, false,   # roll, pitch, yaw
+      false, false, false,   # vx, vy, vz
+      false, false, true,    # vroll, vpitch, vyaw（高頻角速度融合核心！）
+      false, false, false    # ax, ay, az
+    ]
+    imu0_remove_gravitational_acceleration: true
