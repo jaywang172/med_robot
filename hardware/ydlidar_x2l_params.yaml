@@ -1,0 +1,25 @@
+# YDLIDAR-X2L (8m, 4000 Hz, 單通道 UART 115200) ROS 2 驅動參數檔
+# 搭配套件：ydlidar_ros2_driver (https://github.com/YDLIDAR/ydlidar_ros2_driver)
+# 建議搭配 hardware/99-medbot-usb.rules 將裝置固定在 /dev/ydlidar
+
+ydlidar_ros2_driver_node:
+  ros__parameters:
+    port: /dev/ydlidar
+    frame_id: laser_frame
+    ignore_array: ""
+    baudrate: 115200
+    lidar_type: 1               # 1 = TYPE_TRIANGLE (X2 / X2L 屬三角測距型)
+    device_type: 0              # 0 = YDLIDAR_TYPE_SERIAL
+    isSingleChannel: true       # X2L 為單通道（僅 TX 傳資料，無雙向指令回傳）
+    intensity: false
+    support_motor_dtr: true     # 透過 DTR 腳位控制轉盤馬達啟停
+    angle_max: 180.0
+    angle_min: -180.0
+    range_max: 8.0              # X2L 有效最大距離 8 公尺
+    range_min: 0.12             # 濾除光達本體與車頂雜訊
+    frequency: 6.0              # X2L 典型掃描頻率約 5~8 Hz
+    samp_rate: 4                # 4 kHz (4000 次/秒)
+    invalid_range_is_inf: false
+    reversion: true
+    inverted: true
+    auto_reconnect: true

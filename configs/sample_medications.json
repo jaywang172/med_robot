@@ -1,0 +1,128 @@
+{
+  "metadata": {
+    "source_reference": "欄位對齊衛福部食藥署 TFDA 全部藥品許可證資料集 (https://data.gov.tw/dataset/9122) 與醫院公開用藥衛教欄位",
+    "disclaimer": "本範例資料僅供專題開發與系統測試使用，實際臨床用藥請依院內處方系統與藥師審核資料為準。"
+  },
+  "medications": [
+    {
+      "license_no": "DEMO-ACET-500",
+      "name_zh": "乙醯胺酚錠 500 毫克（退燒止痛）",
+      "name_en": "Acetaminophen 500mg Tablet",
+      "generic_name": "Acetaminophen",
+      "dosage_form": "錠劑",
+      "controlled_level": "",
+      "indication": "退燒、緩解輕至中度疼痛（頭痛、喉嚨痛、肌肉痠痛）",
+      "meal_timing": "飯前或飯後皆可（胃較敏感者建議飯後服用）",
+      "dosage_and_timing": "依醫囑服用，成人一般每次 1 錠，間隔至少 4 至 6 小時，每日不超過 4,000 毫克。",
+      "crush_or_split_allowed": true,
+      "precautions": "服藥期間請勿飲酒；請勿同時服用其他含乙醯胺酚之感冒藥以免過量傷肝。",
+      "side_effects": "少見過敏皮疹；若出現嚴重皮膚紅疹、黃疸請立即通知護理師。",
+      "storage_method": "室溫避光乾燥保存"
+    },
+    {
+      "license_no": "DEMO-METF-500",
+      "name_zh": "二甲雙胍錠 500 毫克（降血糖藥）",
+      "name_en": "Metformin HCl 500mg Tablet",
+      "generic_name": "Metformin HCl",
+      "dosage_form": "膜衣錠",
+      "controlled_level": "",
+      "indication": "第二型糖尿病血糖控制",
+      "meal_timing": "隨餐或飯後立即服用",
+      "dosage_and_timing": "隨餐或飯後配開水吞服，可大幅減少胃腸不適。",
+      "crush_or_split_allowed": false,
+      "precautions": "若安排注射顯影劑檢查或手術前，請務必提醒醫師與護理師；避免過量飲酒。",
+      "side_effects": "初期可能有輕微噁心、腹瀉或食慾下降；若出現呼吸急促、極度虛弱或肌肉痠痛請立即告知護理師。",
+      "storage_method": "室溫防潮保存"
+    },
+    {
+      "license_no": "DEMO-AMLO-5",
+      "name_zh": "脈優錠 5 毫克（降血壓藥）",
+      "name_en": "Amlodipine 5mg Tablet",
+      "generic_name": "Amlodipine Besylate",
+      "dosage_form": "錠劑",
+      "controlled_level": "",
+      "indication": "高血壓、心絞痛",
+      "meal_timing": "飯前或飯後皆可（建議每天固定時間服用）",
+      "dosage_and_timing": "每日一次，配開水服用，請勿自行停藥。",
+      "crush_or_split_allowed": true,
+      "precautions": "起身或下床時請放慢動作避免姿勢性頭暈；服藥期間請避免食用大量葡萄柚或葡萄柚汁。",
+      "side_effects": "可能出現輕微腳踝水腫、臉部潮紅或頭暈；若頭暈嚴重請通知護理師量測血壓。",
+      "storage_method": "室溫避光保存"
+    },
+    {
+      "license_no": "DEMO-OMEP-20",
+      "name_zh": "奧美拉唑腸溶膠囊 20 毫克（胃藥）",
+      "name_en": "Omeprazole 20mg Gastro-resistant Capsule",
+      "generic_name": "Omeprazole",
+      "dosage_form": "腸溶膠囊",
+      "controlled_level": "",
+      "indication": "胃食道逆流、胃潰瘍、十二指腸潰瘍",
+      "meal_timing": "飯前 30 至 60 分鐘空腹服用",
+      "dosage_and_timing": "早餐飯前空腹整顆配開水吞服。",
+      "crush_or_split_allowed": false,
+      "precautions": "此為腸溶劑型，請整顆吞服，不可咬碎、剝開或磨粉。",
+      "side_effects": "少數人可能有輕微頭痛或腹脹。",
+      "storage_method": "室溫防潮避光保存"
+    },
+    {
+      "license_no": "DEMO-AMOX-500",
+      "name_zh": "安莫西林膠囊 500 毫克（抗生素）",
+      "name_en": "Amoxicillin 500mg Capsule",
+      "generic_name": "Amoxicillin",
+      "dosage_form": "膠囊劑",
+      "controlled_level": "",
+      "indication": "細菌感染治療",
+      "meal_timing": "飯前或飯後皆可（若胃部不適可改為飯後）",
+      "dosage_and_timing": "請按時完成整個抗生素療程，即使症狀好轉也不可自行停藥。",
+      "crush_or_split_allowed": false,
+      "precautions": "若有盤尼西林（青黴素）過敏史，服藥前請務必先告知護理師或醫師。",
+      "side_effects": "可能出現輕微腹瀉；若出現皮膚起疹、發癢或呼吸困難請立刻按鈴通知護理師。",
+      "storage_method": "室溫乾燥處保存"
+    },
+    {
+      "license_no": "DEMO-ATOR-20",
+      "name_zh": "立普妥膜衣錠 20 毫克（降血脂藥）",
+      "name_en": "Atorvastatin 20mg Film-coated Tablet",
+      "generic_name": "Atorvastatin Calcium",
+      "dosage_form": "膜衣錠",
+      "controlled_level": "",
+      "indication": "高膽固醇血症、高三酸甘油酯血症",
+      "meal_timing": "飯前或飯後皆可（每天固定時間服用）",
+      "dosage_and_timing": "每日一次，配溫開水吞服。",
+      "crush_or_split_allowed": false,
+      "precautions": "避免飲用大量葡萄柚汁及過量酒精。",
+      "side_effects": "若出現不明原因的肌肉痠痛、無力或茶色尿，請儘速告知護理師或醫師。",
+      "storage_method": "室溫保存"
+    }
+  ],
+  "compartment_assignments": {
+    "1": {
+      "room_id": "302",
+      "patient_name": "王先生",
+      "birth_mmdd": "0512",
+      "wristband_qr": "MEDBOT:302:0512",
+      "license_nos": ["DEMO-ACET-500", "DEMO-OMEP-20"]
+    },
+    "2": {
+      "room_id": "501",
+      "patient_name": "林小姐",
+      "birth_mmdd": "0824",
+      "wristband_qr": "MEDBOT:501:0824",
+      "license_nos": ["DEMO-METF-500"]
+    },
+    "3": {
+      "room_id": "301",
+      "patient_name": "陳伯伯",
+      "birth_mmdd": "1103",
+      "wristband_qr": "MEDBOT:301:1103",
+      "license_nos": ["DEMO-AMLO-5", "DEMO-ATOR-20"]
+    },
+    "4": {
+      "room_id": "305",
+      "patient_name": "張女士",
+      "birth_mmdd": "0319",
+      "wristband_qr": "MEDBOT:305:0319",
+      "license_nos": ["DEMO-AMOX-500"]
+    }
+  }
+}

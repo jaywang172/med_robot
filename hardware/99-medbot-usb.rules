@@ -1,0 +1,15 @@
+# 送藥車固定 USB 序列埠別名規則，避免重開機後 ttyUSB0 / ttyACM0 互換
+# 安裝方式（在 Jetson 上執行）：
+#   sudo cp hardware/99-medbot-usb.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+#   ls -la /dev/ydlidar /dev/medbot_uno
+
+# YDLIDAR-X2L（常見為 Silicon Labs CP2102: 10c4:ea60）
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", MODE:="0666", GROUP:="dialout", SYMLINK+="ydlidar"
+
+# 正版 Arduino Uno (VID 2341)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", MODE:="0666", GROUP:="dialout", SYMLINK+="medbot_uno"
+
+# 副廠 Arduino Uno CH340 (1a86:7523)
+# 注意：如果光達也是 CH340，請用 `udevadm info -a -n /dev/ttyUSB0 | grep KERNELS` 加上實體 USB 孔位區分
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", MODE:="0666", GROUP:="dialout", SYMLINK+="medbot_uno"

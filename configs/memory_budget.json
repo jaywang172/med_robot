@@ -1,0 +1,87 @@
+{
+  "profiles": {
+    "orin_nano_8gb_headless": {
+      "hardware": "Jetson Orin Nano 8GB (Headless / 無桌面)",
+      "total_ram_mb": 7620,
+      "recommended_model": "unsloth/Qwen3.5-4B-MTP-GGUF:UD-Q4_K_XL",
+      "fallback_model": "unsloth/Qwen3.5-4B-MTP-GGUF:Q4_K_M",
+      "mtp_enabled": true,
+      "mtp_draft_n_max": 2,
+      "context_size": 4096,
+      "budget_mb": {
+        "os_jetpack_headless": 700,
+        "ros2_nav2_amcl_costmap": 1100,
+        "asr_sherpa_onnx_and_tts": 450,
+        "llm_weights_and_cuda_kv": 4100,
+        "medbot_controller_and_misc": 250,
+        "safety_headroom": 1020
+      },
+      "notes": [
+        "強烈建議關閉 Ubuntu GUI (systemctl set-default multi-user.target)，可騰出約 600–900 MB。",
+        "不要同時載入 --mmproj；視覺避障交給獨立輕量節點或硬體深度攝影機處理。",
+        "若同時跑 SLAM Toolbox 建圖，請暫時停用 LLM 或把 context 降到 2048。"
+      ]
+    },
+    "orin_nano_8gb_desktop": {
+      "hardware": "Jetson Orin Nano 8GB (有 Ubuntu 桌面)",
+      "total_ram_mb": 7620,
+      "recommended_model": "unsloth/Qwen3.5-4B-MTP-GGUF:Q4_K_M",
+      "fallback_model": "unsloth/Qwen3.5-4B-MTP-GGUF:UD-Q3_K_XL",
+      "mtp_enabled": true,
+      "mtp_draft_n_max": 2,
+      "context_size": 2048,
+      "budget_mb": {
+        "os_jetpack_desktop": 1500,
+        "ros2_nav2_amcl_costmap": 1100,
+        "asr_sherpa_onnx_and_tts": 450,
+        "llm_weights_and_cuda_kv": 3700,
+        "medbot_controller_and_misc": 250,
+        "safety_headroom": 620
+      },
+      "notes": [
+        "開啟桌面時記憶體非常緊繃，不建議直接上 UD-Q5_K_XL。",
+        "建議開啟 zram swap (4GB) 僅作為低頻系統頁緩衝，絕不可讓 LLM 權重落到 swap。"
+      ]
+    },
+    "orin_nx_16gb": {
+      "hardware": "Jetson Orin NX 16GB",
+      "total_ram_mb": 15600,
+      "recommended_model": "unsloth/Qwen3.5-4B-MTP-GGUF:UD-Q5_K_XL",
+      "fallback_model": "unsloth/Qwen3.5-4B-MTP-GGUF:UD-Q6_K_XL",
+      "mtp_enabled": true,
+      "mtp_draft_n_max": 3,
+      "context_size": 8192,
+      "budget_mb": {
+        "os_jetpack": 1400,
+        "ros2_nav2_slam": 1600,
+        "asr_tts_and_vision": 1500,
+        "llm_weights_and_cuda_kv": 5200,
+        "medbot_controller_and_misc": 400,
+        "safety_headroom": 5500
+      },
+      "notes": [
+        "16GB 餘裕充足，可同時測 UD-Q5_K_XL 與 UD-Q6_K_XL 的 Function Calling 準確率。"
+      ]
+    },
+    "agx_orin_32gb": {
+      "hardware": "Jetson AGX Orin 32GB",
+      "total_ram_mb": 31200,
+      "recommended_model": "unsloth/Qwen3.5-4B-MTP-GGUF:Q8_0",
+      "fallback_model": "unsloth/Qwen3.5-4B-MTP-GGUF:UD-Q6_K_XL",
+      "mtp_enabled": true,
+      "mtp_draft_n_max": 4,
+      "context_size": 8192,
+      "budget_mb": {
+        "os_jetpack": 1800,
+        "ros2_nav2_slam": 2000,
+        "asr_tts_and_vision": 2500,
+        "llm_weights_and_cuda_kv": 6500,
+        "medbot_controller_and_misc": 500,
+        "safety_headroom": 17900
+      },
+      "notes": [
+        "可直接跑 Q8_0 並預留空間給多模態或獨立視覺偵測模型。"
+      ]
+    }
+  }
+}

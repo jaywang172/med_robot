@@ -1,0 +1,23 @@
+[Unit]
+Description=MedBot Local LLM Server (llama.cpp Qwen3.5-4B MTP)
+After=network.target
+
+[Service]
+Type=simple
+User=jetson
+WorkingDirectory=/opt/medbot
+Environment="PROFILE=q4"
+Environment="CONTEXT_SIZE=4096"
+Environment="DRAFT_N_MAX=2"
+Environment="HOST=127.0.0.1"
+Environment="PORT=8080"
+# 離線部署時建議改成已預先下載的本機 GGUF 路徑，避免開機時連網檢查 Hugging Face：
+# Environment="MODEL_PATH=/opt/medbot/models/Qwen3.5-4B-MTP-UD-Q4_K_XL.gguf"
+ExecStart=/usr/bin/env bash /opt/medbot/scripts/start_llm_server.sh
+Restart=on-failure
+RestartSec=5
+# 避免系統記憶體壓力下優先被殺掉（可視需求調整）
+OOMScoreAdjust=-200
+
+[Install]
+WantedBy=multi-user.target

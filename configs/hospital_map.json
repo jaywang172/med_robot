@@ -1,0 +1,64 @@
+{
+  "map_frame": "map",
+  "compartments": [1, 2, 3, 4],
+  "safety": {
+    "min_battery_for_delivery_pct": 20,
+    "critical_battery_pct": 12,
+    "require_confirmation_actions": [
+      "deliver_medicine",
+      "open_compartment"
+    ],
+    "confirmation_timeout_sec": 60,
+    "allow_open_compartment_while_moving": false
+  },
+  "locations": {
+    "pharmacy": {
+      "label": "中央藥局",
+      "type": "base",
+      "aliases": ["藥局", "中央藥局", "領藥站", "發藥站"],
+      "pose": { "x": 0.0, "y": 0.0, "yaw_deg": 0.0 }
+    },
+    "charging_dock": {
+      "label": "充電座",
+      "type": "charger",
+      "aliases": ["充電座", "充電站", "充電區"],
+      "pose": { "x": -1.2, "y": 0.5, "yaw_deg": 180.0 }
+    },
+    "nurse_station_3f": {
+      "label": "三樓護理站",
+      "type": "station",
+      "aliases": ["護理站", "三樓護理站", "3樓護理站"],
+      "pose": { "x": 3.5, "y": 0.0, "yaw_deg": 90.0 }
+    },
+    "301": {
+      "label": "301 病房",
+      "type": "ward",
+      "aliases": ["301", "301房", "301病房", "三零一", "三洞一"],
+      "pose": { "x": 6.0, "y": 2.4, "yaw_deg": 90.0 }
+    },
+    "302": {
+      "label": "302 病房",
+      "type": "ward",
+      "aliases": ["302", "302房", "302病房", "三零二", "三洞二"],
+      "pose": { "x": 9.2, "y": 2.4, "yaw_deg": 90.0 }
+    },
+    "303": {
+      "label": "303 病房",
+      "type": "ward",
+      "aliases": ["303", "303房", "303病房", "三零三", "三洞三"],
+      "pose": { "x": 12.4, "y": 2.4, "yaw_deg": 90.0 }
+    },
+    "305": {
+      "label": "305 病房",
+      "type": "ward",
+      "aliases": ["305", "305房", "305病房", "三零五", "三洞五"],
+      "pose": { "x": 15.6, "y": -2.4, "yaw_deg": -90.0 }
+    },
+    "501": {
+      "label": "501 病房",
+      "type": "ward",
+      "aliases": ["501", "501房", "501病房", "五零一", "五洞一"],
+      "pose": { "x": 18.0, "y": 3.0, "yaw_deg": 90.0 }
+    }
+  }
+}

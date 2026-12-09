@@ -1,0 +1,1587 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MEDBOT 3F｜護理站智慧送藥派車控制台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f2f5f3;
+      --bg-paper: #ffffff;
+      --bg-recessed: #e8eeec;
+      --bg-blueprint: #f8faf9;
+      --ink-primary: #102126;
+      --ink-secondary: #4a6066;
+      --ink-muted: #7a9096;
+      --line-hair: #cfd9d6;
+      --line-strong: #9bb0aa;
+      --accent: #0b6e74;
+      --accent-hover: #08555a;
+      --accent-soft: #e2f2f3;
+      --accent-ring: rgba(11, 110, 116, 0.22);
+      --ok: #1b7f4b;
+      --ok-soft: #e6f5ec;
+      --warn: #b76e10;
+      --warn-soft: #fdf3e3;
+      --danger: #c62828;
+      --danger-hover: #a51e1e;
+      --danger-soft: #fdeaea;
+      --wall-ink: #1e333a;
+      --font-display: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+      --font-body: 'Noto Sans TC', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 1px 2px rgba(16, 33, 38, 0.05), 0 8px 24px -12px rgba(16, 33, 38, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle architectural dot matrix on background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(16, 33, 38, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-rows: 60px 1fr;
+      min-height: 100vh;
+    }
+
+    /* === Top Clinical Status Rail === */
+    .top-rail {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 24px;
+      background: var(--bg-paper);
+      border-bottom: 1px solid var(--line-hair);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .floor-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-titles {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-titles h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-titles span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--bg-recessed);
+      border: 1px solid var(--line-hair);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+    }
+
+    .pill.live { background: var(--ok-soft); border-color: rgba(27, 127, 75, 0.25); color: var(--ok); }
+    .pill.live .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(27, 127, 75, 0.18); }
+    .pill.moving { background: var(--accent-soft); border-color: rgba(11, 110, 116, 0.3); color: var(--accent); }
+    .pill.moving .dot { background: var(--accent); animation: pulse-dot 1.2s ease-in-out infinite; }
+    .pill.alert { background: var(--danger-soft); border-color: rgba(198, 40, 40, 0.35); color: var(--danger); }
+    .pill.alert .dot { background: var(--danger); }
+
+    @keyframes pulse-dot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.65; }
+    }
+
+    .estop-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-estop {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #9e1b1b;
+      background: var(--danger);
+      color: #ffffff;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: background 140ms ease, transform 100ms ease;
+    }
+
+    .btn-estop:hover { background: var(--danger-hover); }
+    .btn-estop:active { transform: translateY(1px); }
+
+    .btn-reset-estop {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+
+    .btn-reset-estop.visible { display: inline-flex; align-items: center; }
+    .btn-reset-estop:hover { background: var(--bg-recessed); }
+
+    /* === Main Asymmetric Architectural Workspace === */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(350px, 0.85fr);
+      gap: 20px;
+      padding: 20px 24px 28px;
+      max-width: 1620px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    /* === Left Stage: Interactive Hospital 3F Floorplan === */
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .floorplan-card {
+      background: var(--bg-paper);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--line-hair);
+      background: var(--bg-paper);
+    }
+
+    .card-header-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .card-subtitle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .floorplan-viewport {
+      position: relative;
+      background: var(--bg-blueprint);
+      padding: 16px 18px 12px;
+    }
+
+    .floorplan-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Interactive Room Zones inside SVG */
+    .room-zone {
+      cursor: pointer;
+      transition: fill 150ms ease, stroke 150ms ease;
+    }
+
+    .room-zone .room-fill {
+      fill: #ffffff;
+      stroke: transparent;
+      stroke-width: 0.08;
+      transition: fill 150ms ease, stroke 150ms ease;
+    }
+
+    .room-zone:hover .room-fill {
+      fill: #e8f5f6;
+      stroke: rgba(11, 110, 116, 0.45);
+    }
+
+    .room-zone.selected .room-fill {
+      fill: var(--accent-soft);
+      stroke: var(--accent);
+      stroke-width: 0.14;
+    }
+
+    .room-zone.active-goal .room-fill {
+      fill: #d4eef0;
+      stroke: var(--accent);
+      stroke-width: 0.16;
+    }
+
+    .room-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      fill: var(--ink-primary);
+      pointer-events: none;
+    }
+
+    .room-tag {
+      font-family: 'Noto Sans TC', sans-serif;
+      font-weight: 500;
+      fill: var(--ink-secondary);
+      pointer-events: none;
+    }
+
+    .station-pin {
+      cursor: pointer;
+    }
+
+    .station-pin .pin-ring {
+      fill: #ffffff;
+      stroke: var(--accent);
+      stroke-width: 0.09;
+      transition: all 140ms ease;
+    }
+
+    .station-pin:hover .pin-ring,
+    .station-pin.selected .pin-ring {
+      fill: var(--accent);
+      stroke: var(--ink-primary);
+    }
+
+    .station-pin.selected .pin-dot,
+    .station-pin:hover .pin-dot {
+      fill: #ffffff;
+    }
+
+    .station-pin .pin-dot {
+      fill: var(--accent);
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      border-top: 1px solid var(--line-hair);
+      background: var(--bg-paper);
+      font-size: 13px;
+    }
+
+    .status-banner-msg {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .status-banner-metrics {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    /* === Quick Destination Strip below Floorplan === */
+    .quick-bar {
+      background: var(--bg-paper);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .quick-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .ward-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .station-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .dest-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-hair);
+      background: var(--bg-blueprint);
+      color: var(--ink-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 140ms ease, background 140ms ease, transform 100ms ease, box-shadow 140ms ease;
+    }
+
+    .dest-btn:hover {
+      border-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 4px 12px -6px rgba(11, 110, 116, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .dest-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-ring);
+    }
+
+    .dest-btn.active-goal {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .dest-btn.active-goal .dest-meta { color: rgba(255, 255, 255, 0.82); }
+
+    .dest-code {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .dest-station-name {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .dest-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* === Right Column: Dispatch Control & Handover === */
+    .control-column {
+      background: var(--bg-paper);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--line-hair);
+      background: var(--bg-blueprint);
+    }
+
+    .tab-btn {
+      height: 46px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+    }
+
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .tab-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-recessed);
+      color: var(--ink-secondary);
+    }
+
+    .panel-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-body.hidden { display: none; }
+
+    /* Selected Target Hero Box */
+    .target-hero {
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: var(--ink-primary);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .target-hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .target-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #8cc4c8;
+    }
+
+    .target-title {
+      margin: 4px 0 0;
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .target-coords {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.72);
+      text-align: right;
+      line-height: 1.5;
+    }
+
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 140ms ease, transform 100ms ease;
+    }
+
+    .btn-primary:hover { background: #0e8289; }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-cancel {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Compartment Strip */
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .compartment-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .comp-card {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-hair);
+      background: var(--bg-blueprint);
+      text-align: center;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+
+    .comp-card:hover { border-color: var(--accent); }
+
+    .comp-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .comp-card.unlocked {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .comp-num {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .comp-state {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .comp-unlock-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 3px 0;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+
+    .comp-unlock-btn:hover { background: var(--bg-recessed); }
+
+    /* Collapsible Medication Details */
+    details.med-details {
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-md);
+      background: var(--bg-blueprint);
+      padding: 12px 14px;
+    }
+
+    details.med-details summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.med-details summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--accent);
+    }
+
+    details.med-details[open] summary::after { content: "−"; }
+
+    .form-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .field input[type="text"] {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-hair);
+      background: #ffffff;
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--ink-primary);
+    }
+
+    .med-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 130px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .med-option {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+
+    .toggles {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .toggles label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Live Task Timeline & Reports */
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .task-item {
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: #ffffff;
+    }
+
+    .task-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .task-item-note {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-nav { background: var(--accent-soft); color: var(--accent); }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-idle { background: var(--bg-recessed); color: var(--ink-secondary); }
+
+    .report-card {
+      border: 1px solid var(--line-hair);
+      border-left: 4px solid var(--ok);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .report-card.HIGH_ALERT { border-left-color: var(--danger); }
+    .report-card.FOLLOW_UP { border-left-color: var(--warn); }
+
+    .report-summary {
+      background: var(--bg-blueprint);
+      border: 1px solid var(--line-hair);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 24px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(16, 33, 38, 0.26);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: var(--danger); }
+
+    @media (max-width: 1100px) {
+      .workspace { grid-template-columns: 1fr; }
+      .ward-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Clinical Status Rail -->
+    <header class="top-rail">
+      <div class="brand-cluster">
+        <div class="floor-badge">3F</div>
+        <div class="brand-titles">
+          <h1>智慧送藥車｜護理站派車控制台</h1>
+          <span>MEDBOT DISPATCH &amp; LIVE FLOORPLAN TELEMETRY</span>
+        </div>
+      </div>
+
+      <div class="telemetry-strip">
+        <div id="connPill" class="pill"><span class="dot"></span><span id="connText">連線中...</span></div>
+        <div id="statePill" class="pill"><span class="dot"></span><span id="stateText">IDLE</span></div>
+        <div class="pill">座標 <span id="poseText">0.00, 0.00</span></div>
+        <div class="pill">電量 <span id="batteryText">92%</span></div>
+      </div>
+
+      <div class="estop-cluster">
+        <button id="btnResetEstop" class="btn-reset-estop" type="button">解除急停</button>
+        <button id="btnEstop" class="btn-estop" type="button">■ 緊急停止 E-STOP</button>
+      </div>
+    </header>
+
+    <!-- Main Asymmetric Workspace -->
+    <main class="workspace">
+      <!-- Left Dominant Stage: Live Architectural Floorplan + Quick Dispatch -->
+      <section class="stage-column">
+        <div class="floorplan-card">
+          <div class="card-header">
+            <div class="card-header-left">
+              <h2 class="card-title">三樓病房平面圖</h2>
+              <span class="card-subtitle">1:1 MAP FRAME · 單擊選取 / 雙擊派車</span>
+            </div>
+            <div class="map-legend">
+              <span class="legend-item"><span class="swatch" style="background:var(--accent);border-radius:50%"></span>送藥車</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--accent);height:3px"></span>Nav2 路徑</span>
+              <span class="legend-item"><span class="swatch" style="background:#5b4b8a;border-radius:50%"></span>醫護／行人</span>
+              <span class="legend-item"><span class="swatch" style="background:#e68a1e"></span>臨時障礙</span>
+              <span class="legend-item"><span class="swatch" style="background:#e05252;border-radius:50%"></span>光達回波</span>
+            </div>
+          </div>
+
+          <div class="floorplan-viewport">
+            <!-- Exact 1:1 architectural blueprint synced to hospital_ward.sdf (x: -2.4..20.2, y: -5.2..5.6) -->
+            <!-- Note: SVG Y is inverted relative to ROS map Y, so we wrap world geometry in scale(1, -1) -->
+            <svg id="floorplanSvg" class="floorplan-svg" viewBox="-3.1 -6.2 24.0 12.1" role="img" aria-label="醫院三樓病房互動平面圖">
+              <defs>
+                <pattern id="meterGrid" width="1" height="1" patternUnits="userSpaceOnUse">
+                  <path d="M 1 0 L 0 0 0 1" fill="none" stroke="#dbe5e2" stroke-width="0.035" />
+                </pattern>
+              </defs>
+
+              <!-- Background 1m Architectural Grid -->
+              <rect x="-3.1" y="-6.2" width="24.0" height="12.1" fill="url(#meterGrid)" />
+
+              <!-- World-coordinate layer (ROS +Y goes UP) -->
+              <g transform="scale(1, -1)">
+                <!-- Main Corridor Floor -->
+                <rect x="-2.4" y="-1.6" width="22.6" height="3.2" fill="#edf3f1" />
+                <line x1="-2.2" y1="0" x2="20.0" y2="0" stroke="#c7d5d1" stroke-width="0.04" stroke-dasharray="0.35 0.25" />
+
+                <!-- Clickable Ward Rooms -->
+                <g class="room-zone" data-loc="301" tabindex="0">
+                  <rect class="room-fill" x="4.4" y="1.6" width="3.2" height="3.6" />
+                  <!-- Bed & Nightstand -->
+                  <rect x="6.08" y="3.28" width="1.15" height="1.75" rx="0.12" fill="#dcebf4" stroke="#8aa8ba" stroke-width="0.05" />
+                  <rect x="4.88" y="4.18" width="0.55" height="0.55" rx="0.06" fill="#e6d6c3" stroke="#b59d82" stroke-width="0.04" />
+                  <circle cx="6.0" cy="2.4" r="0.24" fill="rgba(11,110,116,0.16)" stroke="#0b6e74" stroke-width="0.05" />
+                </g>
+
+                <g class="room-zone" data-loc="302" tabindex="0">
+                  <rect class="room-fill" x="7.6" y="1.6" width="3.2" height="3.6" />
+                  <rect x="9.28" y="3.28" width="1.15" height="1.75" rx="0.12" fill="#dcebf4" stroke="#8aa8ba" stroke-width="0.05" />
+                  <rect x="8.08" y="4.18" width="0.55" height="0.55" rx="0.06" fill="#e6d6c3" stroke="#b59d82" stroke-width="0.04" />
+                  <circle cx="9.2" cy="2.4" r="0.24" fill="rgba(11,110,116,0.16)" stroke="#0b6e74" stroke-width="0.05" />
+                </g>
+
+                <g class="room-zone" data-loc="303" tabindex="0">
+                  <rect class="room-fill" x="10.8" y="1.6" width="3.2" height="3.6" />
+                  <rect x="12.48" y="3.28" width="1.15" height="1.75" rx="0.12" fill="#dcebf4" stroke="#8aa8ba" stroke-width="0.05" />
+                  <rect x="11.28" y="4.18" width="0.55" height="0.55" rx="0.06" fill="#e6d6c3" stroke="#b59d82" stroke-width="0.04" />
+                  <circle cx="12.4" cy="2.4" r="0.24" fill="rgba(11,110,116,0.16)" stroke="#0b6e74" stroke-width="0.05" />
+                </g>
+
+                <g class="room-zone" data-loc="305" tabindex="0">
+                  <rect class="room-fill" x="14.0" y="-5.2" width="3.2" height="3.6" />
+                  <rect x="15.68" y="-5.03" width="1.15" height="1.75" rx="0.12" fill="#dcebf4" stroke="#8aa8ba" stroke-width="0.05" />
+                  <rect x="14.48" y="-4.73" width="0.55" height="0.55" rx="0.06" fill="#e6d6c3" stroke="#b59d82" stroke-width="0.04" />
+                  <circle cx="15.6" cy="-2.4" r="0.24" fill="rgba(11,110,116,0.16)" stroke="#0b6e74" stroke-width="0.05" />
+                </g>
+
+                <g class="room-zone" data-loc="501" tabindex="0">
+                  <rect class="room-fill" x="16.0" y="1.6" width="4.0" height="4.0" />
+                  <rect x="18.33" y="3.53" width="1.25" height="1.85" rx="0.12" fill="#dcebf4" stroke="#8aa8ba" stroke-width="0.05" />
+                  <rect x="16.50" y="4.45" width="0.70" height="0.60" rx="0.06" fill="#e6d6c3" stroke="#b59d82" stroke-width="0.04" />
+                  <circle cx="18.0" cy="3.0" r="0.26" fill="rgba(11,110,116,0.16)" stroke="#0b6e74" stroke-width="0.05" />
+                </g>
+
+                <!-- Static Furniture & Corridor Fixtures -->
+                <rect x="-2.28" y="0.23" width="0.26" height="0.55" rx="0.04" fill="#1b7f4b" />
+                <rect x="-1.70" y="-1.48" width="2.20" height="0.55" rx="0.06" fill="#2a6875" />
+                <rect x="2.15" y="0.85" width="2.10" height="0.60" rx="0.06" fill="#2a6875" />
+                <rect x="3.90" y="-1.48" width="1.40" height="0.45" rx="0.05" fill="#d3be9f" />
+                <rect x="7.42" y="-1.46" width="0.36" height="0.36" fill="#9fb0b5" />
+                <rect x="9.90" y="-1.48" width="1.40" height="0.45" rx="0.05" fill="#d3be9f" />
+                <rect x="14.15" y="0.98" width="1.10" height="0.48" rx="0.05" fill="#7c8f96" />
+                <rect x="17.95" y="-1.48" width="1.30" height="0.45" rx="0.05" fill="#d3be9f" />
+
+                <!-- Unmapped Hospital Obstacles (synced with hospital_ward.sdf) -->
+                <rect x="7.55" y="0.44" width="0.50" height="0.42" rx="0.06" fill="#e68a1e" stroke="#9e5a08" stroke-width="0.05" />
+                <rect x="2.14" y="-1.33" width="0.62" height="0.56" rx="0.08" fill="#2d4c73" stroke="#182b42" stroke-width="0.05" />
+                <circle cx="10.75" cy="0.95" r="0.21" fill="#89a8b8" stroke="#455f6e" stroke-width="0.05" />
+                <polygon points="14.20,-0.68 14.00,-1.08 14.40,-1.08" fill="#f2c21a" stroke="#997706" stroke-width="0.05" />
+
+                <!-- Live People / Pedestrians Layer -->
+                <g id="peopleLayer"></g>
+
+                <!-- Architectural Structural Walls -->
+                <g stroke="var(--wall-ink)" stroke-width="0.16" stroke-linecap="square">
+                  <!-- West & East -->
+                  <line x1="-2.4" y1="-1.6" x2="-2.4" y2="1.6" />
+                  <line x1="20.2" y1="-1.6" x2="20.2" y2="1.6" />
+                  <!-- North corridor segments with doorways -->
+                  <line x1="-2.4" y1="1.6" x2="5.3" y2="1.6" />
+                  <line x1="6.7" y1="1.6" x2="8.5" y2="1.6" />
+                  <line x1="9.9" y1="1.6" x2="11.7" y2="1.6" />
+                  <line x1="13.1" y1="1.6" x2="17.2" y2="1.6" />
+                  <line x1="18.8" y1="1.6" x2="20.2" y2="1.6" />
+                  <!-- South corridor segments with 305 doorway -->
+                  <line x1="-2.4" y1="-1.6" x2="14.9" y2="-1.6" />
+                  <line x1="16.3" y1="-1.6" x2="20.2" y2="-1.6" />
+                  <!-- 301-303 outer & partitions -->
+                  <line x1="4.4" y1="5.2" x2="14.0" y2="5.2" />
+                  <line x1="4.4" y1="1.6" x2="4.4" y2="5.2" />
+                  <line x1="7.6" y1="1.6" x2="7.6" y2="5.2" />
+                  <line x1="10.8" y1="1.6" x2="10.8" y2="5.2" />
+                  <line x1="14.0" y1="1.6" x2="14.0" y2="5.2" />
+                  <!-- 305 -->
+                  <line x1="14.0" y1="-5.2" x2="17.2" y2="-5.2" />
+                  <line x1="14.0" y1="-5.2" x2="14.0" y2="-1.6" />
+                  <line x1="17.2" y1="-5.2" x2="17.2" y2="-1.6" />
+                  <!-- 501 -->
+                  <line x1="16.0" y1="5.6" x2="20.0" y2="5.6" />
+                  <line x1="16.0" y1="1.6" x2="16.0" y2="5.6" />
+                  <line x1="20.0" y1="1.6" x2="20.0" y2="5.6" />
+                </g>
+
+                <!-- Clickable Functional Stations -->
+                <g class="station-pin" data-loc="pharmacy" tabindex="0">
+                  <circle class="pin-ring" cx="0.0" cy="0.0" r="0.34" />
+                  <circle class="pin-dot" cx="0.0" cy="0.0" r="0.12" />
+                </g>
+                <g class="station-pin" data-loc="charging_dock" tabindex="0">
+                  <circle class="pin-ring" cx="-1.2" cy="0.5" r="0.30" />
+                  <circle class="pin-dot" cx="-1.2" cy="0.5" r="0.10" />
+                </g>
+                <g class="station-pin" data-loc="nurse_station_3f" tabindex="0">
+                  <circle class="pin-ring" cx="3.5" cy="0.0" r="0.34" />
+                  <circle class="pin-dot" cx="3.5" cy="0.0" r="0.12" />
+                </g>
+
+                <!-- Live YDLIDAR Scan Layer -->
+                <g id="scanLayer"></g>
+
+                <!-- Live Nav2 Planned Path Spline -->
+                <polyline id="planLine" fill="none" stroke="#0b6e74" stroke-width="0.12" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.28 0.18" points="" />
+
+                <!-- Target Goal Beacon -->
+                <g id="goalBeacon" style="display:none">
+                  <circle cx="0" cy="0" r="0.46" fill="none" stroke="#0b6e74" stroke-width="0.07" stroke-dasharray="0.16 0.12" />
+                </g>
+
+                <!-- Live MedBot Marker -->
+                <g id="robotMarker" transform="translate(0, 0) rotate(0)">
+                  <circle id="robotPulse" cx="0" cy="0" r="0.56" fill="rgba(11, 110, 116, 0.18)" style="display:none" />
+                  <rect x="-0.22" y="-0.18" width="0.44" height="0.36" rx="0.08" fill="#102126" stroke="#ffffff" stroke-width="0.05" />
+                  <polygon points="0.26,0 0.04,0.12 0.04,-0.12" fill="#2ee0d6" />
+                  <circle cx="-0.06" cy="0" r="0.07" fill="#0b6e74" stroke="#ffffff" stroke-width="0.03" />
+                </g>
+              </g>
+
+              <!-- Upright Typography Labels (SVG coordinates: y_svg = -y_ros) -->
+              <g pointer-events="none">
+                <text class="room-number" x="4.85" y="-3.35" font-size="0.68">301</text>
+                <text class="room-tag" x="4.85" y="-2.82" font-size="0.28">病房</text>
+
+                <text class="room-number" x="8.05" y="-3.35" font-size="0.68">302</text>
+                <text class="room-tag" x="8.05" y="-2.82" font-size="0.28">病房</text>
+
+                <text class="room-number" x="11.25" y="-3.35" font-size="0.68">303</text>
+                <text class="room-tag" x="11.25" y="-2.82" font-size="0.28">病房</text>
+
+                <text class="room-number" x="14.40" y="3.55" font-size="0.68">305</text>
+                <text class="room-tag" x="14.40" y="4.05" font-size="0.28">南側病房</text>
+
+                <text class="room-number" x="16.45" y="-3.40" font-size="0.72">501</text>
+                <text class="room-tag" x="16.45" y="-2.85" font-size="0.28">VIP 病房</text>
+
+                <text class="room-tag" x="0.0" y="0.72" font-size="0.30" text-anchor="middle" font-weight="700">中央藥局</text>
+                <text class="room-tag" x="-1.2" y="-1.00" font-size="0.26" text-anchor="middle">充電座</text>
+                <text class="room-tag" x="3.5" y="0.72" font-size="0.30" text-anchor="middle" font-weight="700">三樓護理站</text>
+                <text class="room-tag" x="7.80" y="-0.18" font-size="0.21" text-anchor="middle" fill="#9e5a08">補給推車</text>
+                <text class="room-tag" x="2.45" y="1.48" font-size="0.20" text-anchor="middle" fill="#2d4c73">輪椅</text>
+                <text class="room-tag" x="10.75" y="-0.52" font-size="0.20" text-anchor="middle" fill="#455f6e">點滴架</text>
+                <text class="room-tag" x="14.20" y="1.34" font-size="0.20" text-anchor="middle" fill="#997706">警示錐</text>
+                <g id="peopleLabelsLayer"></g>
+
+                <!-- Scale Bar (2m) -->
+                <line x1="-2.4" y1="5.35" x2="-0.4" y2="5.35" stroke="#4a6066" stroke-width="0.06" />
+                <line x1="-2.4" y1="5.20" x2="-2.4" y2="5.50" stroke="#4a6066" stroke-width="0.05" />
+                <line x1="-0.4" y1="5.20" x2="-0.4" y2="5.50" stroke="#4a6066" stroke-width="0.05" />
+                <text x="-1.4" y="5.72" font-family="JetBrains Mono, monospace" font-size="0.26" fill="#4a6066" text-anchor="middle">2.0 m</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="status-banner">
+            <div class="status-banner-msg">
+              <span id="statusBannerText">系統初始化中...</span>
+            </div>
+            <div class="status-banner-metrics">
+              <span>剩餘距離 <strong id="distText">0.00 m</strong></span>
+              <span>朝向 <strong id="yawText">0.0°</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick One-Click Destination Grid -->
+        <div class="quick-bar">
+          <div>
+            <div class="quick-group-header">
+              <span>指定病房出車</span>
+              <span style="font-family:var(--font-mono);font-weight:400">單擊選取 · 雙擊直接出發</span>
+            </div>
+            <div id="wardButtons" class="ward-grid" style="margin-top:8px"></div>
+          </div>
+
+          <div>
+            <div class="quick-group-header">
+              <span>藥局與支援據點</span>
+            </div>
+            <div id="stationButtons" class="station-grid" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Dispatch Console & Handover Reports -->
+      <aside class="control-column">
+        <div class="tabs" role="tablist">
+          <button id="tabDispatch" class="tab-btn active" type="button" role="tab">派車導航</button>
+          <button id="tabReports" class="tab-btn" type="button" role="tab">交班紀錄 <span id="reportCount" class="tab-count">0</span></button>
+        </div>
+
+        <!-- Tab 1: Dispatch -->
+        <div id="panelDispatch" class="panel-body">
+          <div class="target-hero">
+            <div class="target-hero-top">
+              <div>
+                <div class="target-eyebrow">SELECTED DESTINATION</div>
+                <h3 id="selectedTitle" class="target-title">302 病房</h3>
+              </div>
+              <div id="selectedCoords" class="target-coords">X 9.20 m<br />Y 2.40 m<br />90°</div>
+            </div>
+            <div class="hero-actions">
+              <button id="btnDispatchNow" class="btn-primary" type="button">立即派車前往 302 病房</button>
+              <button id="btnCancelNav" class="btn-cancel" type="button">取消</button>
+            </div>
+          </div>
+
+          <!-- 4-Compartment Selector & Lock Control -->
+          <div>
+            <div class="section-label">
+              <span>藥格選擇與開鎖狀態</span>
+              <span style="font-family:var(--font-mono);font-size:11px;font-weight:400">行駛中自動鎖定</span>
+            </div>
+            <div id="compartmentGrid" class="compartment-grid"></div>
+          </div>
+
+          <!-- Optional Medication & Patient Verification Form -->
+          <details class="med-details">
+            <summary>配藥清單與病患身分核對（選填）</summary>
+            <div class="form-grid">
+              <label class="field">病人稱呼
+                <input id="patientName" type="text" value="王先生" />
+              </label>
+              <label class="field">生日月日四碼
+                <input id="birthMmdd" type="text" value="0512" maxlength="4" />
+              </label>
+            </div>
+            <div style="margin-top:10px;font-size:12px;font-weight:600;color:var(--ink-secondary)">配藥項目</div>
+            <div id="medList" class="med-list"></div>
+            <div class="toggles">
+              <label><input id="reqIdentity" type="checkbox" checked /> 到點後需生日四碼／手環 QR 核對</label>
+              <label><input id="reqCamera" type="checkbox" checked /> 領藥完成後拍照留存交班</label>
+            </div>
+          </details>
+
+          <!-- Live Dispatch Queue -->
+          <div>
+            <div class="section-label">
+              <span>即時派車紀錄</span>
+              <span id="taskCount" class="tab-count">0</span>
+            </div>
+            <div id="taskFeed" class="feed-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Handover Reports -->
+        <div id="panelReports" class="panel-body hidden">
+          <div class="section-label">
+            <span>病房關懷交班摘要</span>
+            <span style="font-family:var(--font-mono);font-size:11px;font-weight:400">自動更新</span>
+          </div>
+          <div id="reportFeed" class="feed-list" style="max-height:600px"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      selectedLocId: '302',
+      selectedCompartment: 1,
+      locations: [],
+      locationMap: {},
+      medications: [],
+      medsRendered: false,
+      lastRobot: null,
+    };
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(text, isError = false) {
+      toastEl.textContent = text;
+      toastEl.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.className = 'toast'; }, 3200);
+    }
+
+    function selectLocation(locId) {
+      if (!state.locationMap[locId]) return;
+      state.selectedLocId = locId;
+      updateSelectionVisuals();
+    }
+
+    function updateSelectionVisuals() {
+      const loc = state.locationMap[state.selectedLocId];
+      if (!loc) return;
+      document.getElementById('selectedTitle').textContent = loc.label;
+      document.getElementById('selectedCoords').innerHTML =
+        `X ${loc.x.toFixed(2)} m<br/>Y ${loc.y.toFixed(2)} m<br/>${Math.round(loc.yaw_deg)}°`;
+      document.getElementById('btnDispatchNow').textContent = `立即派車前往 ${loc.label}`;
+
+      const activeId = state.lastRobot?.active_target?.id;
+      const isNavigating = state.lastRobot?.nav_state === 'NAVIGATING';
+
+      document.querySelectorAll('.room-zone, .station-pin').forEach(el => {
+        const id = el.dataset.loc;
+        el.classList.toggle('selected', id === state.selectedLocId);
+        el.classList.toggle('active-goal', isNavigating && id === activeId);
+      });
+
+      document.querySelectorAll('.dest-btn').forEach(btn => {
+        const id = btn.dataset.loc;
+        btn.classList.toggle('selected', id === state.selectedLocId);
+        btn.classList.toggle('active-goal', isNavigating && id === activeId);
+      });
+    }
+
+    async function dispatchTo(locId) {
+      const loc = state.locationMap[locId];
+      if (!loc) return;
+      selectLocation(locId);
+
+      const meds = Array.from(document.querySelectorAll('input[name="medCheck"]:checked')).map(el => el.value);
+      const payload = {
+        target_id: loc.id,
+        compartment_id: state.selectedCompartment,
+        patient_name: document.getElementById('patientName').value.trim() || loc.label,
+        birth_mmdd: document.getElementById('birthMmdd').value.trim(),
+        license_nos: meds,
+        require_identity_verify: document.getElementById('reqIdentity').checked,
+        camera_enabled: document.getElementById('reqCamera').checked,
+        create_task: true,
+      };
+
+      try {
+        const res = await fetch('/api/navigate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const out = await res.json();
+        showToast(out.message || out.error || '派車指令已送出', !out.ok);
+        fetchTelemetry();
+      } catch (err) {
+        showToast('無法連線至護理站伺服器', true);
+      }
+    }
+
+    async function postAction(url, body = {}) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const out = await res.json();
+        showToast(out.message || out.error || '已完成操作', !out.ok);
+        fetchTelemetry();
+      } catch (err) {
+        showToast('操作失敗：伺服器無回應', true);
+      }
+    }
+
+    function renderDestinationButtons(locations) {
+      const wardWrap = document.getElementById('wardButtons');
+      const stationWrap = document.getElementById('stationButtons');
+      if (wardWrap.children.length > 0) return;
+
+      locations.forEach(loc => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dest-btn';
+        btn.dataset.loc = loc.id;
+        if (loc.type === 'ward') {
+          btn.innerHTML = `<span class="dest-code">${loc.id}</span><span class="dest-meta">${loc.label}</span>`;
+          wardWrap.appendChild(btn);
+        } else {
+          btn.innerHTML = `<span class="dest-station-name">${loc.label}</span><span class="dest-meta">(${loc.x.toFixed(1)}, ${loc.y.toFixed(1)})</span>`;
+          stationWrap.appendChild(btn);
+        }
+        btn.addEventListener('click', () => selectLocation(loc.id));
+        btn.addEventListener('dblclick', () => dispatchTo(loc.id));
+      });
+    }
+
+    function renderCompartments(openList, isMoving) {
+      const grid = document.getElementById('compartmentGrid');
+      grid.innerHTML = '';
+      [1, 2, 3, 4].forEach(cid => {
+        const isOpen = openList.includes(cid);
+        const card = document.createElement('div');
+        card.className = 'comp-card' + (state.selectedCompartment === cid ? ' selected' : '') + (isOpen ? ' unlocked' : '');
+        card.innerHTML = `
+          <div class="comp-num">#${cid}</div>
+          <div class="comp-state">${isOpen ? 'OPEN' : 'LOCKED'}</div>
+          <button type="button" class="comp-unlock-btn" ${isMoving ? 'disabled' : ''}>${isOpen ? '上鎖' : '開格'}</button>
+        `;
+        card.addEventListener('click', (e) => {
+          if (e.target.tagName === 'BUTTON') return;
+          state.selectedCompartment = cid;
+          renderCompartments(openList, isMoving);
+        });
+        card.querySelector('button').addEventListener('click', () => {
+          postAction('/api/open_compartment', { compartment_id: cid, action: isOpen ? 'close' : 'open' });
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function renderMeds(meds) {
+      if (state.medsRendered) return;
+      state.medsRendered = true;
+      const list = document.getElementById('medList');
+      list.innerHTML = meds.map((m, idx) => `
+        <label class="med-option">
+          <input type="checkbox" name="medCheck" value="${m.license_no}" ${idx === 0 ? 'checked' : ''} />
+          <span>${m.name_zh}</span>
+        </label>
+      `).join('');
+    }
+
+    function statusBadgeClass(s) {
+      if (['NAVIGATING', 'CLAIMED', 'RETURNING'].includes(s)) return 'badge badge-nav';
+      if (['AT_WARD', 'COMPLETED', 'ARRIVED'].includes(s)) return 'badge badge-ok';
+      if (s.includes('ALERT') || s.includes('FAIL')) return 'badge badge-danger';
+      if (s === 'CANCELLED') return 'badge badge-warn';
+      return 'badge badge-idle';
+    }
+
+    function renderTasks(tasks) {
+      document.getElementById('taskCount').textContent = String(tasks.length);
+      const wrap = document.getElementById('taskFeed');
+      if (!tasks.length) {
+        wrap.innerHTML = '<div style="font-size:12px;color:var(--ink-muted);padding:12px 0">尚無派車紀錄，點擊平面圖病房即可立即發派任務。</div>';
+        return;
+      }
+      wrap.innerHTML = tasks.slice(0, 8).map(t => `
+        <div class="task-item">
+          <div class="task-item-top">
+            <span>${t.room_id} · ${t.patient_name}（#${t.compartment_id} 格）</span>
+            <span class="${statusBadgeClass(t.status)}">${t.status}</span>
+          </div>
+          <div class="task-item-note">${t.updated_at} ｜ ${t.status_note}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderReports(reports) {
+      document.getElementById('reportCount').textContent = String(reports.length);
+      const wrap = document.getElementById('reportFeed');
+      if (!reports.length) {
+        wrap.innerHTML = '<div style="font-size:12px;color:var(--ink-muted);padding:12px 0">目前尚無病患關懷交班回報。</div>';
+        return;
+      }
+      wrap.innerHTML = reports.map(r => {
+        const lvl = r.alert_level || 'NORMAL';
+        const img = r.photo_base64 ? `<img src="data:image/jpeg;base64,${r.photo_base64}" style="width:100%;max-height:180px;object-fit:cover;border-radius:6px;margin-top:6px" />` : '';
+        return `
+          <div class="report-card ${lvl}">
+            <div class="task-item-top">
+              <span>病房 ${r.room_id || '-'} · ${r.patient_name || '病患'}</span>
+              <span class="${lvl === 'HIGH_ALERT' ? 'badge badge-danger' : (lvl === 'FOLLOW_UP' ? 'badge badge-warn' : 'badge badge-ok')}">${lvl}</span>
+            </div>
+            <div class="task-item-note">${r.timestamp || ''} ｜ ${r.delivery_status || ''}</div>
+            ${r.handover_summary ? `<div class="report-summary">${r.handover_summary}</div>` : ''}
+            <div style="font-size:12px;color:var(--ink-secondary)">${r.robot_summary || ''}</div>
+            ${img}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFloorplanTelemetry(robot) {
+      // 1. Robot Marker position & heading
+      const marker = document.getElementById('robotMarker');
+      marker.setAttribute('transform', `translate(${robot.pose.x.toFixed(3)}, ${robot.pose.y.toFixed(3)}) rotate(${robot.pose.yaw_deg.toFixed(1)})`);
+      document.getElementById('robotPulse').style.display = robot.nav_state === 'NAVIGATING' ? 'block' : 'none';
+
+      // 2. Nav2 Planned Path
+      const planLine = document.getElementById('planLine');
+      if (robot.plan_points && robot.plan_points.length > 1) {
+        planLine.setAttribute('points', robot.plan_points.map(p => `${p[0]},${p[1]}`).join(' '));
+      } else {
+        planLine.setAttribute('points', '');
+      }
+
+      // 3. Goal Beacon
+      const beacon = document.getElementById('goalBeacon');
+      if (robot.active_target && robot.nav_state === 'NAVIGATING') {
+        beacon.style.display = 'block';
+        beacon.setAttribute('transform', `translate(${robot.active_target.x}, ${robot.active_target.y})`);
+      } else {
+        beacon.style.display = 'none';
+      }
+
+      // 4. Live YDLIDAR Scan Dots
+      const scanLayer = document.getElementById('scanLayer');
+      if (robot.scan_points && robot.scan_points.length) {
+        scanLayer.innerHTML = robot.scan_points
+          .map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="0.065" fill="rgba(224,82,82,0.72)" />`)
+          .join('');
+      } else {
+        scanLayer.innerHTML = '';
+      }
+
+      // 5. Live People & Walking Pedestrians
+      const peopleLayer = document.getElementById('peopleLayer');
+      const peopleLabels = document.getElementById('peopleLabelsLayer');
+      if (robot.pedestrians && robot.pedestrians.length) {
+        const roleColors = {
+          nurse: '#16858c',
+          visitor: '#6e5896',
+          doctor: '#334e58',
+          patient: '#4b86b4',
+        };
+        peopleLayer.innerHTML = robot.pedestrians.map(p => {
+          const fill = roleColors[p.role] || '#5b4b8a';
+          const halo = p.mobile ? `<circle cx="${p.x}" cy="${p.y}" r="0.36" fill="${fill}" fill-opacity="0.18" stroke="${fill}" stroke-width="0.04" stroke-dasharray="0.12 0.08" />` : '';
+          return `${halo}<circle cx="${p.x}" cy="${p.y}" r="0.21" fill="${fill}" stroke="#ffffff" stroke-width="0.05" />`;
+        }).join('');
+        peopleLabels.innerHTML = robot.pedestrians.map(p =>
+          `<text class="room-tag" x="${p.x}" y="${(-p.y - 0.30).toFixed(2)}" font-size="0.21" text-anchor="middle" fill="#102126" font-weight="${p.mobile ? '700' : '500'}">${p.label}</text>`
+        ).join('');
+      }
+    }
+
+    async function fetchTelemetry() {
+      try {
+        const res = await fetch('/api/telemetry');
+        const data = await res.json();
+        state.locations = data.locations || [];
+        state.locationMap = {};
+        state.locations.forEach(l => { state.locationMap[l.id] = l; });
+        state.lastRobot = data.robot;
+
+        renderDestinationButtons(state.locations);
+        renderMeds(data.medications || []);
+        renderFloorplanTelemetry(data.robot);
+        renderCompartments(data.robot.open_compartments || [], data.robot.nav_state === 'NAVIGATING');
+        renderTasks(data.tasks || []);
+        renderReports(data.reports || []);
+        updateSelectionVisuals();
+
+        // Top rail & banner readouts
+        const r = data.robot;
+        const connPill = document.getElementById('connPill');
+        const connText = document.getElementById('connText');
+        if (r.ros2_connected) {
+          connPill.className = r.nav_server_ready ? 'pill live' : 'pill';
+          connText.textContent = r.nav_server_ready
+            ? (r.mode === 'ROS2_GAZEBO' ? 'ROS 2 · GAZEBO 已連線' : 'ROS 2 · 實體車已連線')
+            : 'ROS 2 等待 Nav2...';
+        } else {
+          connPill.className = 'pill';
+          connText.textContent = '離線展示模擬模式';
+        }
+
+        const statePill = document.getElementById('statePill');
+        const stateText = document.getElementById('stateText');
+        stateText.textContent = r.nav_state;
+        statePill.className = 'pill ' + (
+          r.nav_state === 'NAVIGATING' ? 'moving'
+            : r.nav_state === 'EMERGENCY_STOPPED' || r.nav_state === 'FAILED' ? 'alert'
+              : r.nav_state === 'ARRIVED' ? 'live' : ''
+        );
+
+        document.getElementById('poseText').textContent = `${r.pose.x.toFixed(2)}, ${r.pose.y.toFixed(2)}`;
+        document.getElementById('batteryText').textContent = `${Math.round(r.battery_pct)}%`;
+        document.getElementById('distText').textContent = `${r.distance_remaining.toFixed(2)} m`;
+        document.getElementById('yawText').textContent = `${r.pose.yaw_deg.toFixed(1)}°`;
+        document.getElementById('statusBannerText').textContent = r.status_message;
+
+        const isEstop = r.nav_state === 'EMERGENCY_STOPPED';
+        document.getElementById('btnResetEstop').classList.toggle('visible', isEstop);
+        document.getElementById('btnDispatchNow').disabled = isEstop;
+      } catch (err) {
+        // Silent retry on next poll
+      }
+    }
+
+    // Bind SVG floorplan click & double-click handlers
+    document.querySelectorAll('.room-zone, .station-pin').forEach(el => {
+      el.addEventListener('click', () => selectLocation(el.dataset.loc));
+      el.addEventListener('dblclick', () => dispatchTo(el.dataset.loc));
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectLocation(el.dataset.loc);
+        }
+      });
+    });
+
+    // Bind primary buttons
+    document.getElementById('btnDispatchNow').addEventListener('click', () => dispatchTo(state.selectedLocId));
+    document.getElementById('btnCancelNav').addEventListener('click', () => postAction('/api/cancel'));
+    document.getElementById('btnEstop').addEventListener('click', () => postAction('/api/estop'));
+    document.getElementById('btnResetEstop').addEventListener('click', () => postAction('/api/reset_estop'));
+
+    // Tab switching
+    const tabDispatch = document.getElementById('tabDispatch');
+    const tabReports = document.getElementById('tabReports');
+    const panelDispatch = document.getElementById('panelDispatch');
+    const panelReports = document.getElementById('panelReports');
+
+    tabDispatch.addEventListener('click', () => {
+      tabDispatch.classList.add('active');
+      tabReports.classList.remove('active');
+      panelDispatch.classList.remove('hidden');
+      panelReports.classList.add('hidden');
+    });
+
+    tabReports.addEventListener('click', () => {
+      tabReports.classList.add('active');
+      tabDispatch.classList.remove('active');
+      panelReports.classList.remove('hidden');
+      panelDispatch.classList.add('hidden');
+    });
+
+    fetchTelemetry();
+    setInterval(fetchTelemetry, 350);
+  </script>
+</body>
+</html>
